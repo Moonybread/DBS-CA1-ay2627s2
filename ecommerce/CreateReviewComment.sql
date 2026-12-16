@@ -12,7 +12,7 @@ CREATE TABLE public.review (
     id SERIAL PRIMARY KEY,
     member_id INTEGER NOT NULL,
     product_id INTEGER NOT NULL,
-    rating INTEGER,
+    rating INTEGER NOT NULL,
     review_text VARCHAR(2000),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -21,11 +21,8 @@ CREATE TABLE public.review (
     CONSTRAINT fk_review_member FOREIGN KEY (member_id) REFERENCES public.member(id),
     CONSTRAINT fk_review_product FOREIGN KEY (product_id) REFERENCES public.product(id),
 
-    -- Rating is optional, but if given it must be 1 to 5
+    -- Rating is required and must be 1 to 5
     CONSTRAINT chk_review_rating CHECK (rating BETWEEN 1 AND 5),
-
-    -- A review must have a rating, text, or both
-    CONSTRAINT chk_review_not_empty CHECK (rating IS NOT NULL OR review_text IS NOT NULL),
 
     -- One review per member per product
     CONSTRAINT uq_review_member_product UNIQUE (member_id, product_id)

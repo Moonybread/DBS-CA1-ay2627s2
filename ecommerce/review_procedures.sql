@@ -1,0 +1,129 @@
+-- ============================================
+-- REVIEW PROCEDURES AND FUNCTIONS
+-- Run CreateReviewComment.sql first (creates the review table)
+-- ============================================
+
+
+-- ============================================
+-- create_review
+-- A member reviews a product they ordered in a COMPLETED order
+-- Usage: CALL create_review(member_id, product_id, rating, 'text');
+-- ============================================
+CREATE OR REPLACE PROCEDURE create_review(
+    p_member_id   INT,
+    p_product_id  INT,
+    p_rating      INT,
+    p_review_text VARCHAR
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    
+    -- 1. product exists
+    IF NOT EXISTS (SELECT 1 FROM public.product WHERE id = p_product_id) THEN
+        RAISE EXCEPTION 'Product % does not exist', p_product_id;
+    END IF;
+    
+    -- 2. member has a COMPLETED order containing this product
+    IF NOT EXISTS (
+    SELECT 1
+    FROM public.sale_order so
+    JOIN public.sale_order_item soi ON so.id = soi.sale_order_id
+    WHERE so.member_id = p_member_id
+      AND soi.product_id = p_product_id
+      AND so.status = 'COMPLETED'
+    ) THEN
+    RAISE EXCEPTION 'Member % has not completed an order containing product %', p_member_id, p_product_id;
+    END IF;
+
+    -- 3. rating not NULL
+    IF p_rating IS NULL THEN
+        RAISE EXCEPTION 'Please give a rating';
+    END IF;
+
+    -- 4. rating 1-5
+    IF p_rating < 1 OR p_rating > 5 THEN
+        RAISE EXCEPTION 'Rating must be between 1 and 5';
+    END IF;
+
+    -- 5. text <= 2000 characters
+    IF LENGTH(P_review_text) > 2000 THEN
+        RAISE EXCEPTION 'Review text exceeds 2000 characters';
+    END IF;
+
+    -- 6. not already reviewed
+    IF EXISTS (SELECT 1 FROM public.review WHERE member_id = p_member_id AND product_id = p_product_id)
+    THEN
+        RAISE EXCEPTION 'Member % has already reviewed product %', p_member_id, p_product_id;
+    END IF;
+
+    -- 7. INSERT
+    INSERT INTO public.review (member_id, product_id, rating, review_text)
+    VALUES (p_member_id, p_product_id, p_rating, p_review_text);
+
+END;
+$$;
+
+
+-- ============================================
+-- update_review
+-- A member updates their own review
+-- Usage: CALL update_review(review_id, member_id, rating, 'text');
+-- ============================================
+CREATE OR REPLACE PROCEDURE update_review(
+    p_review_id   INT,
+    p_member_id   INT,
+    p_rating      INT,
+    p_review_text VARCHAR
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    -- TODO: plan your checks here first (as comments), then write them
+
+END;
+$$;
+
+
+-- ============================================
+-- delete_review
+-- A member deletes their own review (its comments are deleted too)
+-- Usage: CALL delete_review(review_id, member_id);
+-- ============================================
+CREATE OR REPLACE PROCEDURE delete_review(
+    p_review_id INT,
+    p_member_id INT
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    -- TODO: plan your checks here first (as comments), then write them
+
+END;
+$$;
+
+
+-- ============================================
+-- get_reviews
+-- Returns all of one member's reviews, with the product name
+-- Usage: SELECT * FROM get_reviews(member_id);
+-- ============================================
+CREATE OR REPLACE FUNCTION get_reviews(
+    p_member_id INT
+)
+RETURNS TABLE (
+    review_id    INT,
+    product_id   INT,
+    product_name VARCHAR,
+    rating       INT,
+    review_text  VARCHAR,
+    created_at   TIMESTAMP,
+    updated_at   TIMESTAMP
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    -- TODO: RETURN QUERY SELECT ... FROM review JOIN product ... WHERE ... ORDER BY ...;
+
+END;
+$$;
