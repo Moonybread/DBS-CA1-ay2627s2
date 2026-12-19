@@ -1,10 +1,4 @@
 -- ============================================
--- REVIEW PROCEDURES AND FUNCTIONS
--- Run CreateReviewComment.sql first (creates the review table)
--- ============================================
-
-
--- ============================================
 -- create_review
 -- A member reviews a product they ordered in a COMPLETED order
 -- Usage: CALL create_review(member_id, product_id, rating, 'text');
@@ -60,10 +54,8 @@ BEGIN
     -- 7. INSERT
     INSERT INTO public.review (member_id, product_id, rating, review_text)
     VALUES (p_member_id, p_product_id, p_rating, p_review_text);
-
 END;
 $$;
-
 
 -- ============================================
 -- update_review
@@ -79,8 +71,35 @@ CREATE OR REPLACE PROCEDURE update_review(
 LANGUAGE plpgsql
 AS $$
 BEGIN
-    -- TODO: plan your checks here first (as comments), then write them
 
+    -- 1. review exists
+    IF NOT EXISTS (SELECT 1 FROM public.review WHERE id = p_review_id) THEN
+        RAISE EXCEPTION 'Review % does not exist', p_review_id;
+    END IF;
+    
+    -- 2. review belongs to this member
+    IF NOT EXISTS (SELECT 1 FROM public.review WHERE id = p_review_id AND member_id = p_member_id) THEN
+        RAISE EXCEPTION 'Review % does not belong to member %', p_review_id, p_member_id;
+    END IF;
+
+    -- 3. rating not NULL
+    IF p_rating IS NULL THEN
+        RAISE EXCEPTION 'Please give a rating';
+    END IF;
+    -- 4. rating 1-5
+    IF p_rating < 1 OR p_rating > 5 THEN
+        RAISE EXCEPTION 'Rating must be between 1 and 5';
+    END IF;
+    -- 5. text <= 2000 characters
+    IF LENGTH(p_review_text) > 2000 THEN
+        RAISE EXCEPTION 'Review text exceeds 2000 characters';
+    END IF;
+    -- 6. UPDATE ... (don't forget updated_at)
+    UPDATE public.review
+    SET rating = p_rating,
+        review_text = p_review_text,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id = p_review_id;
 END;
 $$;
 
@@ -97,7 +116,16 @@ CREATE OR REPLACE PROCEDURE delete_review(
 LANGUAGE plpgsql
 AS $$
 BEGIN
-    -- TODO: plan your checks here first (as comments), then write them
+    -- 1. review exists
+    IF NOT EXISTS (SELECT 1 FROM public.review WHERE id = p_review_id) THEN
+        RAISE EXCEPTION 'Review % does not exist', p_review_id;
+    END IF;
+    -- 2. review belongs to this member
+    IF NOT EXISTS (SELECT 1 FROM public.review WHERE id = p_review_id AND member_id = p_member_id) THEN
+        RAISE EXCEPTION 'Review % does not belong to member %', p_review_id, p_member_id;
+    END IF;
+    -- 3. DELETE (its comments are deleted automatically by ON DELETE CASCADE on fk_comment_review)
+    DELETE FROM public.review WHERE id = p_review_id;
 
 END;
 $$;
@@ -123,7 +151,12 @@ RETURNS TABLE (
 LANGUAGE plpgsql
 AS $$
 BEGIN
-    -- TODO: RETURN QUERY SELECT ... FROM review JOIN product ... WHERE ... ORDER BY ...;
+    RETURN QUERY
+    SELECT r.id, r.product_id, p.name, r.rating, r.review_text, r.created_at, r.updated_at
+    FROM public.review r
+    JOIN public.product p ON r.product_id = p.id
+    WHERE r.member_id = p_member_id
+    ORDER BY r.created_at DESC;
 
 END;
 $$;
