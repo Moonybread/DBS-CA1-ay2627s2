@@ -28,17 +28,36 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
-async function updateReview(token) {
+function updateReview(token) {
   const rating = getRating();
   const reviewText = document.getElementById("reviewText").value;
 
-  // TODO (you): send the update.
-  //   fetch("/api/review/update", { method: ..., headers: {...}, body: JSON.stringify({...}) })
-  //   - body needs review.reviewId, rating and reviewText (names must match your controller)
-  //   - if data.success: showMessage(data.message, "success"),
-  //                      localStorage.removeItem("selectedReview"),
-  //                      then go back to /review/retrieve/all after a short delay
-  //   - otherwise:       showMessage(data.message, "error")
-  //   - in catch:        showMessage("Something went wrong. Please try again.", "error")
-  // Hint: compare createReview() in /review/create/script.js — what changes?
+  fetch("/api/review/update", {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${token}`
+    },
+    body: JSON.stringify({
+      reviewId: review.reviewId,
+      rating: rating,
+      reviewText: reviewText
+    })
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      showMessage(data.message, "success");
+      localStorage.removeItem("selectedReview");
+      setTimeout(() => {
+        window.location.href = "/review/retrieve/all";
+      }, 2000);
+    } else {
+      showMessage(data.message, "error");
+    }
+  })
+  .catch(error => {
+    console.error("Error:", error);
+    showMessage("Something went wrong. Please try again.", "error");
+  });
 }

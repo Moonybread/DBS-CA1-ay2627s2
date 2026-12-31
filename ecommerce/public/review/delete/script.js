@@ -24,13 +24,30 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("confirmDelete").addEventListener("click", () => deleteReview(token));
 });
 
-async function deleteReview(token) {
-  // TODO (you): send the delete.
-  //   fetch("/api/review/delete", { method: "DELETE", headers: {...}, body: JSON.stringify({...}) })
-  //   - body needs review.reviewId
-  //   - if data.success: showMessage(data.message, "success"),
-  //                      localStorage.removeItem("selectedReview"),
-  //                      hide the confirm button, then go back to /review/retrieve/all after a short delay
-  //   - otherwise:       showMessage(data.message, "error")
-  //   - in catch:        showMessage("Something went wrong. Please try again.", "error")
+function deleteReview(token) {
+  fetch("/api/review/delete", {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${token}`
+    },
+    body: JSON.stringify({ reviewId: review.reviewId })
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      showMessage(data.message, "success");
+      localStorage.removeItem("selectedReview");
+      document.getElementById("confirmDelete").classList.add("hidden");
+      setTimeout(() => {
+        window.location.href = "/review/retrieve/all";
+      }, 2000);
+    } else {
+      showMessage(data.message, "error");
+    }
+  })
+  .catch(error => {
+    console.error("Error:", error);
+    showMessage("Something went wrong. Please try again.", "error");
+  });
 }

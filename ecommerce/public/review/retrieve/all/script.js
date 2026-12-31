@@ -11,12 +11,27 @@ document.addEventListener("DOMContentLoaded", () => {
   loadReviews(token);
 });
 
-async function loadReviews(token) {
-  // TODO (you): fetch GET /api/review/retrieve/all with the Authorization header.
-  //   - if data.success: save data.reviews into myReviews, then call renderReviews(myReviews)
-  //   - otherwise:       showMessage(data.message, "error")
-  //   - in catch:        showMessage("Failed to load reviews. Please try again.", "error")
-  // Hint: it is the same shape as loadProducts() in /review/create/script.js
+function loadReviews(token) {
+  fetch("/api/review/retrieve/all", {
+    headers: {
+      "Authorization": `Bearer ${token}`
+    }
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      myReviews = data.reviews;
+      renderReviews(myReviews);
+    } else {
+      document.getElementById("reviewCount").textContent = "";
+      showMessage(data.message, "error");
+    }
+  })
+  .catch(error => {
+    console.error("Error:", error);
+    document.getElementById("reviewCount").textContent = "";
+    showMessage("Failed to load reviews. Please try again.", "error");
+  });
 }
 
 function renderReviews(reviews) {
