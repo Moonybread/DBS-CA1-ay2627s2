@@ -10,13 +10,19 @@
 -- get_sale_order_summary
 -- p_group_by NULL      -> one row per order item (detail rows for the table)
 -- p_group_by given     -> one row per group, with totals (aggregation)
+-- p_group_by 'all'     -> one row with the overall totals (used for the dashboard's stat cards)
 --
 -- Usage:
 --   SELECT * FROM get_sale_order_summary();                                  -- everything
 --   SELECT * FROM get_sale_order_summary('2025-01-01', '2025-03-31');        -- date range
 --   SELECT * FROM get_sale_order_summary(NULL, NULL, 'F', NULL, 'COMPLETED');-- female, completed
 --   SELECT * FROM get_sale_order_summary(NULL, NULL, NULL, NULL, NULL, NULL, 'total_amount', 'product_type');
+--   SELECT * FROM get_sale_order_summary(NULL, NULL, NULL, NULL, 'COMPLETED', NULL, NULL, 'all');  -- totals
 -- ============================================
+-- The return columns changed during development, and CREATE OR REPLACE cannot change
+-- a function's return columns, so drop the old version first.
+DROP FUNCTION IF EXISTS get_sale_order_summary(DATE, DATE, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR);
+
 CREATE OR REPLACE FUNCTION get_sale_order_summary(
     p_start_date   DATE    DEFAULT NULL,
     p_end_date     DATE    DEFAULT NULL,
@@ -25,7 +31,7 @@ CREATE OR REPLACE FUNCTION get_sale_order_summary(
     p_status       VARCHAR DEFAULT NULL,   -- 'COMPLETED' / 'PACKING' / 'CANCELLED'
     p_age_group    VARCHAR DEFAULT NULL,   -- 'Under 25' / '25-34' / '35-44' / '45+'
     p_sort_by      VARCHAR DEFAULT 'order_date',
-    p_group_by     VARCHAR DEFAULT NULL    -- NULL / 'product_type' / 'gender' / 'status' / 'age_group' / 'month'
+    p_group_by     VARCHAR DEFAULT NULL    -- NULL / 'product_type' / 'gender' / 'status' / 'age_group' / 'month' / 'all'
 )
 -- Column types match the real table columns, so few conversions are needed below
 RETURNS TABLE (
@@ -42,7 +48,8 @@ RETURNS TABLE (
     total_amount   NUMERIC,
     status         VARCHAR,
     order_count    BIGINT,     -- grouped rows only
-    customer_count BIGINT      -- grouped rows only
+    customer_count BIGINT,     -- grouped rows only
+    avg_order_value NUMERIC    -- grouped rows only: total_amount / order_count
 )
 LANGUAGE plpgsql
 AS $$
@@ -77,8 +84,8 @@ BEGIN
     END IF;
 
     -- 6. group-by option
-    IF p_group_by NOT IN ('product_type', 'gender', 'status', 'age_group', 'month') THEN
-        RAISE EXCEPTION 'Invalid group option "%". Use product_type, gender, status, age_group or month', p_group_by;
+    IF p_group_by NOT IN ('product_type', 'gender', 'status', 'age_group', 'month', 'all') THEN
+        RAISE EXCEPTION 'Invalid group option "%". Use product_type, gender, status, age_group, month or all', p_group_by;
     END IF;
 
     -- ---------- QUERY ----------
@@ -94,7 +101,8 @@ BEGIN
             b.order_id, b.order_datetime, b.customer_name, b.gender, b.age_group,
             b.product_name, b.product_type, b.quantity, b.unit_price, b.total_amount, b.status,
             NULL::BIGINT            AS order_count,     -- grouped rows only
-            NULL::BIGINT            AS customer_count   -- grouped rows only
+            NULL::BIGINT            AS customer_count,  -- grouped rows only
+            NULL::NUMERIC           AS avg_order_value  -- grouped rows only
         FROM (
             SELECT
                 so.id                       AS order_id,
@@ -138,6 +146,7 @@ BEGIN
                 WHEN 'status'       THEN b.status
                 WHEN 'age_group'    THEN b.age_group
                 WHEN 'month'        THEN TO_CHAR(b.order_datetime, 'YYYY-MM')
+                WHEN 'all'          THEN 'All orders'     -- every row in one group = overall totals
             END                           AS group_label,     -- e.g. 'Tumbler' or '2025-03'
             NULL::INT                     AS order_id,
             MAX(b.order_datetime)         AS order_datetime,  -- latest order in the group
@@ -151,7 +160,8 @@ BEGIN
             SUM(b.total_amount)           AS total_amount,    -- total sales value
             NULL::VARCHAR                 AS status,
             COUNT(DISTINCT b.order_id)    AS order_count,     -- DISTINCT: one order has many items
-            COUNT(DISTINCT b.member_id)   AS customer_count
+            COUNT(DISTINCT b.member_id)   AS customer_count,
+            ROUND(SUM(b.total_amount) / COUNT(DISTINCT b.order_id), 2) AS avg_order_value
         FROM (
             -- same subquery as above
             SELECT

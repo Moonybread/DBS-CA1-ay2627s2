@@ -44,7 +44,7 @@ function formatDate(date) {
 }
 
 // Read the filters from the form into URL parameters (empty = no filter)
-function buildParams(includeGroupBy) {
+function buildParams(groupBy) {
   const filters = {
     startDate: document.getElementById("startDate").value,
     endDate: document.getElementById("endDate").value,
@@ -53,7 +53,7 @@ function buildParams(includeGroupBy) {
     status: document.getElementById("statusFilter").value,
     ageGroup: document.getElementById("ageGroupFilter").value,
     sortBy: document.getElementById("sortBy").value,
-    groupBy: includeGroupBy ? document.getElementById("groupBy").value : "",
+    groupBy: groupBy,
   };
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
@@ -79,26 +79,26 @@ async function loadSummary() {
   // No date check here on purpose: get_sale_order_summary validates the
   // parameters and its RAISE EXCEPTION message is shown on the page.
   try {
-    // Detail rows are always loaded: the stat cards are worked out from them
-    const detail = await fetchSummary(buildParams(false));
-    if (!detail.success) {
-      showMessage(msgEl, detail.message || "Failed to load data.", "error");
+    // 1. Table rows: detail rows, or grouped rows if a Group By is chosen
+    const table = await fetchSummary(buildParams(groupBy));
+    if (!table.success) {
+      showMessage(msgEl, table.message || "Failed to load data.", "error");
       clearTable();
       return;
     }
-    updateStatCards(detail.data);
 
-    if (groupBy) {
-      const grouped = await fetchSummary(buildParams(true));
-      if (!grouped.success) {
-        showMessage(msgEl, grouped.message || "Failed to load data.", "error");
-        clearTable();
-        return;
-      }
-      renderGroupedTable(grouped.data, groupBy);
-    } else {
-      renderTable(detail.data);
+    // 2. Stat cards: groupBy 'all' makes the database return ONE row with the
+    //    overall totals for the same filters (no calculations here in JS)
+    const totals = await fetchSummary(buildParams("all"));
+    if (!totals.success) {
+      showMessage(msgEl, totals.message || "Failed to load data.", "error");
+      clearTable();
+      return;
     }
+
+    if (groupBy) renderGroupedTable(table.data, groupBy);
+    else renderTable(table.data);
+    updateStatCards(totals.data[0]);
   } catch (err) {
     showMessage(msgEl, "Server error. Please try again.", "error");
     clearTable();
@@ -195,7 +195,6 @@ function renderGroupedTable(rows, groupBy) {
   document.getElementById("summaryTableBody").innerHTML = rows.map((row) => {
     let label = row.groupLabel;
     if (groupBy === "gender") label = label === "M" ? "Male" : "Female";
-    const avg = row.orderCount > 0 ? row.totalAmount / row.orderCount : 0;
     return `
       <tr>
         <td><strong>${escapeHtml(label)}</strong></td>
@@ -203,26 +202,18 @@ function renderGroupedTable(rows, groupBy) {
         <td>${row.customerCount}</td>
         <td>${row.quantity}</td>
         <td><strong>${money(row.totalAmount)}</strong></td>
-        <td>${money(avg)}</td>
+        <td>${money(row.avgOrderValue)}</td>
       </tr>`;
   }).join("");
 }
 
-// Stat cards, worked out from the detail rows.
-// Revenue and average only count COMPLETED orders (packing/cancelled are not earned yet).
-function updateStatCards(rows) {
-  const completed = rows.filter((r) => r.status === "COMPLETED");
-
-  const totalOrders = new Set(rows.map((r) => r.orderId)).size;
-  const completedOrders = new Set(completed.map((r) => r.orderId)).size;
-  const totalRevenue = completed.reduce((sum, r) => sum + parseFloat(r.totalAmount), 0);
-  const totalCustomers = new Set(rows.map((r) => r.customerName)).size;
-  const avgOrder = completedOrders > 0 ? totalRevenue / completedOrders : 0;
-
-  document.getElementById("statTotalOrders").textContent = totalOrders;
-  document.getElementById("statTotalRevenue").textContent = `S$${totalRevenue.toFixed(2)}`;
-  document.getElementById("statTotalCustomers").textContent = totalCustomers;
-  document.getElementById("statAvgOrder").textContent = `S$${avgOrder.toFixed(2)}`;
+// Stat cards: show the totals row from get_sale_order_summary(..., 'all').
+// No rows match the filters -> totals is undefined -> show zeros.
+function updateStatCards(totals) {
+  document.getElementById("statTotalOrders").textContent = totals ? totals.orderCount : 0;
+  document.getElementById("statTotalRevenue").textContent = money(totals ? totals.totalAmount : 0);
+  document.getElementById("statTotalCustomers").textContent = totals ? totals.customerCount : 0;
+  document.getElementById("statAvgOrder").textContent = money(totals ? totals.avgOrderValue : 0);
 }
 
 function showLoadingRows() {
@@ -287,8 +278,8 @@ function exportCSV() {
 
   let headers, lines;
   if (lastGroupBy) {
-    headers = [GROUP_LABELS[lastGroupBy], "Orders", "Customers", "Items Sold", "Total Sales"];
-    lines = lastRows.map((r) => [r.groupLabel, r.orderCount, r.customerCount, r.quantity, r.totalAmount]);
+    headers = [GROUP_LABELS[lastGroupBy], "Orders", "Customers", "Items Sold", "Total Sales", "Avg per Order"];
+    lines = lastRows.map((r) => [r.groupLabel, r.orderCount, r.customerCount, r.quantity, r.totalAmount, r.avgOrderValue]);
   } else {
     headers = DETAIL_HEADERS;
     lines = lastRows.map((r) => [
