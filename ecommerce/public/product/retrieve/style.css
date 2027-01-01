@@ -319,3 +319,88 @@ body {
 
 .no-results-icon { font-size: 3rem; margin-bottom: 12px; }
 .no-results h3 { font-size: 1.1rem; margin-bottom: 6px; color: #555; }
+/* ===== Reviews & comments panel ===== */
+.btn-comments {
+  width: 100%;
+  margin-top: 8px;
+  padding: 9px;
+  background: #fff;
+  color: #1b6ca8;
+  border: 1px solid #1b6ca8;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-comments:hover { background: #e8f4fd; }
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 40px 16px;
+  overflow-y: auto;
+  z-index: 100;
+}
+.modal-overlay.hidden { display: none; }
+
+.modal {
+  background: #fff;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 760px;
+  padding: 24px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.modal-header h2 { font-size: 1.2rem; }
+.btn-close { background: none; border: none; font-size: 1.6rem; cursor: pointer; color: #888; }
+
+.review-block { border: 1px solid #e5e9f0; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+.review-head { display: flex; justify-content: space-between; align-items: center; }
+.review-author { font-weight: 600; }
+.review-stars { color: #f5a623; letter-spacing: 2px; }
+.review-body { margin: 8px 0; white-space: pre-wrap; }
+.muted { color: #888; font-size: 0.8rem; }
+
+.comments { margin-top: 12px; border-top: 1px dashed #e5e9f0; padding-top: 10px; }
+.comment { border-left: 3px solid #d6e6f5; padding: 6px 0 6px 12px; margin: 8px 0; }
+.comment .replies { margin-left: 16px; }
+.comment-head { font-size: 0.85rem; }
+.comment-text { margin: 4px 0; white-space: pre-wrap; }
+.comment-actions button {
+  background: none;
+  border: none;
+  color: #1b6ca8;
+  font-size: 0.8rem;
+  cursor: pointer;
+  padding: 0 8px 0 0;
+}
+.comment-actions .btn-delete { color: #d93025; }
+
+.comment-form { display: flex; gap: 8px; margin-top: 8px; }
+.comment-form textarea {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font: inherit;
+  min-height: 38px;
+  resize: vertical;
+}
+.comment-form button {
+  padding: 8px 14px;
+  background: #1b6ca8;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.note { font-size: 0.8rem; color: #888; font-style: italic; margin-top: 8px; }
+
+.message.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }

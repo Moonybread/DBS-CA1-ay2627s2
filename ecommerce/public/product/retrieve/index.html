@@ -85,6 +85,18 @@
     <p>© 2025 HydroMax Shop · ST0525 Database Systems CA1</p>
   </footer>
 
+  <!-- Reviews & comments panel (opened from a product card) -->
+  <div class="modal-overlay hidden" id="reviewModal" onclick="if (event.target === this) closeReviews()">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Reviews</h2>
+        <button class="btn-close" onclick="closeReviews()" aria-label="Close">&times;</button>
+      </div>
+      <div id="modalMessage" class="message hidden"></div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
   <script src="/product/retrieve/script.js"></script>
 </body>
 </html>
