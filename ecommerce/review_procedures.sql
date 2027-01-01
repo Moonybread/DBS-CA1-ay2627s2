@@ -13,9 +13,13 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
     
-    -- 1. product exists
+    -- 1. a product was chosen, and it exists
+    IF p_product_id IS NULL THEN
+        RAISE EXCEPTION 'Please choose a product to review';
+    END IF;
+
     IF NOT EXISTS (SELECT 1 FROM public.product WHERE id = p_product_id) THEN
-        RAISE EXCEPTION 'Product % does not exist', p_product_id;
+        RAISE EXCEPTION 'The selected product does not exist';
     END IF;
     
     -- 2. member has a COMPLETED order containing this product
@@ -27,12 +31,12 @@ BEGIN
       AND soi.product_id = p_product_id
       AND so.status = 'COMPLETED'
     ) THEN
-    RAISE EXCEPTION 'Member % has not completed an order containing product %', p_member_id, p_product_id;
+    RAISE EXCEPTION 'You can only review products from your completed orders';
     END IF;
 
     -- 3. rating not NULL
     IF p_rating IS NULL THEN
-        RAISE EXCEPTION 'Please give a rating';
+        RAISE EXCEPTION 'Please give a rating from 1 to 5 stars';
     END IF;
 
     -- 4. rating 1-5
@@ -41,14 +45,14 @@ BEGIN
     END IF;
 
     -- 5. text <= 2000 characters
-    IF LENGTH(P_review_text) > 2000 THEN
-        RAISE EXCEPTION 'Review text exceeds 2000 characters';
+    IF LENGTH(p_review_text) > 2000 THEN
+        RAISE EXCEPTION 'Your review is too long (maximum 2000 characters)';
     END IF;
 
     -- 6. not already reviewed
     IF EXISTS (SELECT 1 FROM public.review WHERE member_id = p_member_id AND product_id = p_product_id)
     THEN
-        RAISE EXCEPTION 'Member % has already reviewed product %', p_member_id, p_product_id;
+        RAISE EXCEPTION 'You have already reviewed this product. You can edit your review on the My Reviews page';
     END IF;
 
     -- 7. INSERT
@@ -74,17 +78,17 @@ BEGIN
 
     -- 1. review exists
     IF NOT EXISTS (SELECT 1 FROM public.review WHERE id = p_review_id) THEN
-        RAISE EXCEPTION 'Review % does not exist', p_review_id;
+        RAISE EXCEPTION 'This review does not exist (it may have been deleted)';
     END IF;
     
     -- 2. review belongs to this member
     IF NOT EXISTS (SELECT 1 FROM public.review WHERE id = p_review_id AND member_id = p_member_id) THEN
-        RAISE EXCEPTION 'Review % does not belong to member %', p_review_id, p_member_id;
+        RAISE EXCEPTION 'You can only edit your own reviews';
     END IF;
 
     -- 3. rating not NULL
     IF p_rating IS NULL THEN
-        RAISE EXCEPTION 'Please give a rating';
+        RAISE EXCEPTION 'Please give a rating from 1 to 5 stars';
     END IF;
     -- 4. rating 1-5
     IF p_rating < 1 OR p_rating > 5 THEN
@@ -92,7 +96,7 @@ BEGIN
     END IF;
     -- 5. text <= 2000 characters
     IF LENGTH(p_review_text) > 2000 THEN
-        RAISE EXCEPTION 'Review text exceeds 2000 characters';
+        RAISE EXCEPTION 'Your review is too long (maximum 2000 characters)';
     END IF;
     -- 6. UPDATE ... (don't forget updated_at)
     UPDATE public.review
@@ -118,11 +122,11 @@ AS $$
 BEGIN
     -- 1. review exists
     IF NOT EXISTS (SELECT 1 FROM public.review WHERE id = p_review_id) THEN
-        RAISE EXCEPTION 'Review % does not exist', p_review_id;
+        RAISE EXCEPTION 'This review does not exist (it may have been deleted)';
     END IF;
     -- 2. review belongs to this member
     IF NOT EXISTS (SELECT 1 FROM public.review WHERE id = p_review_id AND member_id = p_member_id) THEN
-        RAISE EXCEPTION 'Review % does not belong to member %', p_review_id, p_member_id;
+        RAISE EXCEPTION 'You can only delete your own reviews';
     END IF;
     -- 3. DELETE (its comments are deleted automatically by ON DELETE CASCADE on fk_comment_review)
     DELETE FROM public.review WHERE id = p_review_id;

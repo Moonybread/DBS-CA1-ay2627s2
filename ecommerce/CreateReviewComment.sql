@@ -57,3 +57,21 @@ CREATE TABLE public.comment (
     -- A comment cannot reply to itself
     CONSTRAINT chk_comment_not_self_parent CHECK (parent_comment_id <> id)
 );
+
+-- ============================================
+-- INDEXES
+-- PostgreSQL automatically indexes PRIMARY KEY and UNIQUE columns, but NOT
+-- foreign keys. These indexes speed up the lookups the app does most often,
+-- so it stays fast as the number of reviews and comments grows.
+-- (uq_review_member_product already covers lookups by member_id, e.g. get_reviews)
+-- ============================================
+
+-- Product page: find all reviews of one product
+CREATE INDEX IF NOT EXISTS idx_review_product_id ON public.review (product_id);
+
+-- get_comments base case: find the comments on one review
+CREATE INDEX IF NOT EXISTS idx_comment_review_id ON public.comment (review_id);
+
+-- get_comments recursive step (c.parent_comment_id = ct.comment_id) and
+-- ON DELETE CASCADE: find the replies to one comment
+CREATE INDEX IF NOT EXISTS idx_comment_parent_comment_id ON public.comment (parent_comment_id);
