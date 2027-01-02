@@ -24,7 +24,7 @@ AS $$
 BEGIN
     -- 1. review exists
     IF NOT EXISTS (SELECT 1 FROM public.review WHERE id = p_review_id) THEN
-        RAISE EXCEPTION 'Review % does not exist', p_review_id;
+        RAISE EXCEPTION 'This review does not exist (it may have been deleted)';
     END IF;
 
     -- 2. text not NULL or blank
@@ -70,7 +70,7 @@ AS $$
 BEGIN
     -- 1. comment exists
     IF NOT EXISTS (SELECT 1 FROM public.comment WHERE id = p_comment_id) THEN
-        RAISE EXCEPTION 'Comment % does not exist', p_comment_id;
+        RAISE EXCEPTION 'This comment does not exist (it may have been deleted)';
     END IF;
 
     -- 2. comment belongs to this member

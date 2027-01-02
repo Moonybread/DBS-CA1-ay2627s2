@@ -39,8 +39,13 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("startDate").value = formatDate(sixMonthsAgo);
 });
 
+// YYYY-MM-DD in the user's local time. (toISOString() uses UTC, which in
+// Singapore gives yesterday's date before 8 am.)
 function formatDate(date) {
-  return date.toISOString().split("T")[0];
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
 // Read the filters from the form into URL parameters (empty = no filter)

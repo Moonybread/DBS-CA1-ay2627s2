@@ -78,12 +78,18 @@ BEGIN
         RAISE EXCEPTION 'Invalid age group "%". Use Under 25, 25-34, 35-44 or 45+', p_age_group;
     END IF;
 
-    -- 5. sort option matches the page's Sort By dropdown
+    -- 5. product type is one that exists in the product table
+    IF p_product_type IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM public.product pr WHERE pr.product_type = p_product_type) THEN
+        RAISE EXCEPTION 'Invalid product category "%"', p_product_type;
+    END IF;
+
+    -- 6. sort option matches the page's Sort By dropdown
     IF p_sort_by NOT IN ('order_date', 'total_amount', 'customer_name', 'status') THEN
         RAISE EXCEPTION 'Invalid sort option "%". Use order_date, total_amount, customer_name or status', p_sort_by;
     END IF;
 
-    -- 6. group-by option
+    -- 7. group-by option
     IF p_group_by NOT IN ('product_type', 'gender', 'status', 'age_group', 'month', 'all') THEN
         RAISE EXCEPTION 'Invalid group option "%". Use product_type, gender, status, age_group, month or all', p_group_by;
     END IF;
