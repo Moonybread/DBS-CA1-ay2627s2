@@ -70,7 +70,7 @@ function renderReviews(reviews) {
       ? `<p class="note">This is your review. You can reply to other members' comments on it.</p>`
       : `<div class="comment-form">
            <textarea id="commentText-${r.id}" maxlength="500" placeholder="Write a comment..."></textarea>
-           <button onclick="createComment(${r.id})">Comment</button>
+           <button onclick="postComment(${r.id})">Comment</button>
          </div>`;
     return `
       <div class="review-block">
@@ -146,14 +146,17 @@ function showReplyForm(reviewId, parentCommentId) {
   slot.innerHTML = `
     <div class="comment-form">
       <textarea id="replyText-${parentCommentId}" maxlength="500" placeholder="Write a reply..."></textarea>
-      <button onclick="createComment(${reviewId}, ${parentCommentId})">Reply</button>
+      <button onclick="postComment(${reviewId}, ${parentCommentId})">Reply</button>
     </div>`;
   document.getElementById(`replyText-${parentCommentId}`).focus();
 }
 
-// Top-level comment: createComment(reviewId)
-// Reply:             createComment(reviewId, parentCommentId)
-async function createComment(reviewId, parentCommentId = null) {
+// Top-level comment: postComment(reviewId)
+// Reply:             postComment(reviewId, parentCommentId)
+// Not named createComment: inside an inline onclick, the browser finds
+// document.createComment (a built-in DOM method) before our function,
+// so the buttons would silently do nothing.
+async function postComment(reviewId, parentCommentId = null) {
   const textId = parentCommentId ? `replyText-${parentCommentId}` : `commentText-${reviewId}`;
   const commentText = document.getElementById(textId).value;
   const token = localStorage.getItem("token");
